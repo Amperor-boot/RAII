@@ -1,17 +1,20 @@
-#define _CRT_SECURE_NO_WARNINGS
+//#define _CRT_SECURE_NO_WARNINGS
 #include "Header.h"
 
 class SmartArray
 {
 private:
+	uint16_t size, item;
 	int* data;
 
 public:
 	// выделяем память
-	SmartArray(unsigned size) : data{ new int[size] }
+	SmartArray(uint16_t arr_size) : size(arr_size), item(0)
 	{
-		if (size <= 0)
+		if (arr_size <= 0)
 			throw std::exception("Array size should not be less than or equal to zero");
+
+		this->data = new int[size];
 	}
 
 	~SmartArray()
@@ -23,13 +26,25 @@ public:
 		}
 	}
 
-	void add_element(unsigned index, int incoming)
+	void add_element(int incoming)
 	{
-		data[index] = incoming;
+		if (item >= size)
+			throw std::exception("Array size hit the peak. You cannot add a new item");
+
+		data[item++] = incoming;
+	}
+
+	// функция индексирования для доступа к элементу
+	int& get_element(uint16_t id) const
+	{
+		if (id >= size || id < 0)
+			throw std::exception("Item number is not valid");
+
+		return data[id];
 	}
 
 	// Удаляем конструктор копирования и оператор присваивания
-	SmartArray(const SmartArray&) = delete;
+	//SmartArray(const SmartArray&) = delete;
 	SmartArray& operator=(const SmartArray& new_array)
 	{
 		if (this == &new_array)
@@ -37,76 +52,54 @@ public:
 
 		delete[] data;
 
-		data = new int[sizeof(new_array)/sizeof(new_array[0])];
+		this->item = new_array.item;
+		this->size = new_array.size;
+		this->data = new int[item];
 
-		for (int i = 0; i < sizeof(new_array) / sizeof(new_array[0]); ++i)
+		for (uint16_t i = 0; i < size; ++i)
 		{
-			data[i] = new_array.data[i];
+			this->data[i] = new_array.data[i];
 		}
 
 		return *this;
 	}
 
-	// функция индексирования для доступа к элементу
-	int& get_element(unsigned index) const
+	void show() const
 	{
-		return data[index];
-	}
-
-	// оператор индексирования для доступа к элементам
-	int& operator[](unsigned index) const
-	{
-		return data[index];
-	}
-
-	// возвращаем инкапсулированный ресурс
-	int* get() const
-	{
-		return data;
-	}
-
-	// передаём ресурс другому объекту
-	int* release()
-	{
-		int* result = data;
-		data = nullptr;
-		return result;
+		for (uint16_t i = 0; i < size; ++i)
+			std::cout << data[i] << "\t";
+		std::cout << std::endl;
 	}
 };
 
 int main()
 {
+	setlocale(LC_CTYPE, "RU");
+	SetConsoleCP(1251);		//устанавливаем кодовую страницу в поток ввода
+	SetConsoleOutputCP(1251);
+
 	try
 	{
 		const unsigned count{ 5 };		// количество элементов
 		SmartArray my_array{ count };	// создаем объект, который управляет ресурсом
 
 		// добавляем элементы динамического массива
-		my_array.add_element(0, 1);
-		my_array.add_element(1, 4);
-		my_array.add_element(2, 155);
-		my_array.add_element(3, 14);
-		my_array.add_element(4, 15);
+		my_array.add_element(1);
+		my_array.add_element(4);
+		my_array.add_element(155);
+		my_array.add_element(14);
+		my_array.add_element(15);
 
 		// выводим элементы динамического массива на консоль
-		for (unsigned i{}; i < count; ++i)
-		{
-			int current_value = my_array.get_element(i);
-			std::cout << current_value << "\t";
-		}
-		std::cout << std::endl;
+		my_array.show();
 
 		SmartArray new_array(2);
-		new_array.add_element(0, 44);
-		new_array.add_element(1, 34);
+		new_array.add_element(44);
+		new_array.add_element(34);
 
 		my_array = new_array;
-		for (unsigned i{}; i < 2; ++i)
-		{
-			int current_value = my_array.get_element(i);
-			std::cout << current_value << "\t";
-		}
-		std::cout << std::endl;
+		
+		my_array.show();
 	}
 	catch (const std::exception& ex)
 	{

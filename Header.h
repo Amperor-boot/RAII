@@ -7,3 +7,5 @@
 #include <windows.h>
 
 using namespace std;
+
+class SmartArray;
